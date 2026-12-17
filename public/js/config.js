@@ -5,8 +5,8 @@
 window.APP_CONFIG = {
   APP_NAME: 'Baiturrahman Pay',
   ORG_NAME: 'Koperasi Karyawan Baiturrahman',
-  GAS_WEB_APP_URL: '', // Contoh: 'https://script.google.com/macros/s/AKfycb.../exec'
-  USE_MOCK_DATA: true, // Set false jika GAS_WEB_APP_URL sudah aktif dan siap sinkronisasi
+  GAS_WEB_APP_URL: 'https://script.google.com/macros/s/AKfycby7LIxZXJtPe1uhPRVAXSjiEnXQi4jTNa5RaeyFs7XiiN-FrsRR6Zyg3bJe7sF05asG/exec', // Contoh: 'https://script.google.com/macros/s/AKfycb.../exec'
+  USE_MOCK_DATA: false, // Set false jika GAS_WEB_APP_URL sudah aktif dan siap sinkronisasi
   DEFAULT_ADMIN_EMAIL: 'bendahara@baiturrahman.id',
   DEFAULT_ADMIN_PASS: '123456',
   DEFAULT_MEMBER_PIN: '123456',
