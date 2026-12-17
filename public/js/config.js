@@ -1,0 +1,71 @@
+/**
+ * Konfigurasi Global Aplikasi Baiturrahman Pay
+ * Ubah GAS_WEB_APP_URL setelah deploy Web App Google Apps Script.
+ */
+window.APP_CONFIG = {
+  APP_NAME: 'Baiturrahman Pay',
+  ORG_NAME: 'Koperasi Karyawan Baiturrahman',
+  GAS_WEB_APP_URL: '', // Contoh: 'https://script.google.com/macros/s/AKfycb.../exec'
+  USE_MOCK_DATA: true, // Set false jika GAS_WEB_APP_URL sudah aktif dan siap sinkronisasi
+  DEFAULT_ADMIN_EMAIL: 'bendahara@baiturrahman.id',
+  DEFAULT_ADMIN_PASS: '123456',
+  DEFAULT_MEMBER_PIN: '123456',
+  STORAGE_KEY: 'baiturrahman_pay_state_v1',
+  UNITS: ['Manajemen', 'Apotek', 'Bidan', 'Perawat', 'Dokter', 'Satpam', 'CS'],
+  YEARS: [2025, 2026, 2027],
+  MONTHS: ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'],
+  MONTH_FULL: [
+    'Januari',
+    'Februari',
+    'Maret',
+    'April',
+    'Mei',
+    'Juni',
+    'Juli',
+    'Agustus',
+    'September',
+    'Oktober',
+    'November',
+    'Desember',
+  ],
+  TRX_TYPES: [
+    'Kolektif Gaji',
+    'Titipan Kantin',
+    'Setor Titipan Kantin',
+    'Pencairan Pinjaman Baru',
+    'Pendapatan Admin',
+    'Angsuran/TF',
+    'Beli ATK / Operasional',
+    'Biaya Bank',
+    'Setoran Tunai Manual',
+    'Pembagian SHU',
+    'Lainnya',
+  ],
+  MANUAL_TRX_TYPES: [
+    'Setor Titipan Kantin',
+    'Beli ATK / Operasional',
+    'Biaya Bank',
+    'Setoran Tunai Manual',
+    'Pembagian SHU',
+    'Lainnya',
+  ],
+  SALDO_AWAL_BANK: 28000000,
+  SALDO_AWAL_CASH: 4500000,
+  UNIT_BADGE_COLORS: {
+    Manajemen: 'bg-purple-50 text-purple-700 ring-purple-200',
+    Apotek: 'bg-sky-50 text-sky-700 ring-sky-200',
+    Bidan: 'bg-pink-50 text-pink-700 ring-pink-200',
+    Perawat: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
+    Dokter: 'bg-indigo-50 text-indigo-700 ring-indigo-200',
+    Satpam: 'bg-amber-50 text-amber-700 ring-amber-200',
+    CS: 'bg-slate-100 text-slate-700 ring-slate-200',
+  },
+  AVATAR_COLORS: [
+    'bg-emerald-100 text-emerald-700',
+    'bg-teal-100 text-teal-700',
+    'bg-sky-100 text-sky-700',
+    'bg-indigo-100 text-indigo-700',
+    'bg-amber-100 text-amber-700',
+    'bg-rose-100 text-rose-700',
+  ],
+};
