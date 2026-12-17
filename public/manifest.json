@@ -1,1 +1,26 @@
-
+{
+  "name": "Baiturrahman Pay — Koperasi Karyawan Baiturrahman",
+  "short_name": "Baiturrahman Pay",
+  "description": "Sistem Manajemen Keuangan, Simpanan Wajib, Pinjaman & Cicilan, serta Buku Kas Koperasi Karyawan Baiturrahman.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#F6F8FA",
+  "theme_color": "#059669",
+  "lang": "id",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='44' fill='%23059669'/%3E%3Cpath d='M56 138V62a8 8 0 018-8h64a8 8 0 018 8v76M80 78h8m16 0h8M80 100h8m16 0h8M84 138v-22h24v22' stroke='white' stroke-width='9' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%23059669'/%3E%3Cpath d='M152 368V166a20 20 0 0120-20h168a20 20 0 0120 20v202M214 208h20m44 0h20M214 266h20m44 0h20M224 368v-58h64v58' stroke='white' stroke-width='22' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
