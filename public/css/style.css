@@ -105,3 +105,37 @@
     display: none !important;
   }
 }
+@media print {
+  @page {
+    size: A5 landscape;
+    margin: 10mm;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+
+  .no-print,
+  header,
+  aside,
+  nav,
+  #toast-root {
+    display: none !important;
+  }
+
+  #modal-root {
+    position: static !important;
+    display: block !important;
+  }
+
+  .print-area {
+    box-shadow: none !important;
+    border: 1px solid #cbd5e1 !important;
+    border-radius: 0 !important;
+    max-width: 100% !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 12px !important;
+  }
+}
