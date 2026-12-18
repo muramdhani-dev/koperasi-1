@@ -1,6 +1,6 @@
 /**
  * Pusat State & Seluruh Logika Bisnis Aplikasi Baiturrahman Pay
- * (Pengganti KoperasiContext.tsx tanpa React)
+ * Terhubung penuh ke Google Apps Script (window.API) & Google Sheets.
  */
 (function () {
   const {
@@ -15,8 +15,10 @@
   } = window.APP_CONFIG;
   const { emptyYearChecklist, getNextPrefixedId, todayISO, downloadRecapCsv } = window.Utils;
 
-  // --- DUMMY DATA AWAL ---
-  const initialMembers = [
+  const isApiMode = () => Boolean(window.API && window.API.isConfigured());
+
+  // --- DATA AWAL (hanya dipakai jika USE_MOCK_DATA: true) ---
+  const mockMembers = [
     {
       id: 'AGT-001',
       nama: 'dr. Hendra Wijaya',
@@ -30,247 +32,31 @@
         2026: [true, true, true, true, false, false, false, false, false, false, false, false],
         2027: emptyYearChecklist(),
       },
-      riwayatWajib: [
-        { id: 'SW-104', bulan: 'April 2026', tanggal: '2026-04-25', nominal: 50000, metode: 'Kolektif Gaji' },
-        { id: 'SW-103', bulan: 'Maret 2026', tanggal: '2026-03-25', nominal: 50000, metode: 'Kolektif Gaji' },
-        { id: 'SW-102', bulan: 'Februari 2026', tanggal: '2026-02-25', nominal: 50000, metode: 'Kolektif Gaji' },
-        { id: 'SW-101', bulan: 'Januari 2026', tanggal: '2026-01-25', nominal: 50000, metode: 'Kolektif Gaji' },
-      ],
+      riwayatWajib: [],
       tagihanBulanIni: { dadakan: 0, jajan: 75000, admin: 5000 },
     },
-    {
-      id: 'AGT-002',
-      nama: 'Siti Aminah, S.Farm',
-      unit: 'Apotek',
-      status: 'Aktif',
-      nominalWajib: 50000,
-      koreksiBulanAwal: 6,
-      pin: '123456',
-      checklistByYear: {
-        2025: Array(12).fill(true),
-        2026: [true, true, true, true, false, false, false, false, false, false, false, false],
-        2027: emptyYearChecklist(),
-      },
-      riwayatWajib: [
-        { id: 'SW-204', bulan: 'April 2026', tanggal: '2026-04-25', nominal: 50000, metode: 'Kolektif Gaji' },
-        { id: 'SW-203', bulan: 'Maret 2026', tanggal: '2026-03-25', nominal: 50000, metode: 'Kolektif Gaji' },
-        { id: 'SW-202', bulan: 'Februari 2026', tanggal: '2026-02-25', nominal: 50000, metode: 'Kolektif Gaji' },
-        { id: 'SW-201', bulan: 'Januari 2026', tanggal: '2026-01-25', nominal: 50000, metode: 'Kolektif Gaji' },
-      ],
-      tagihanBulanIni: { dadakan: 0, jajan: 120000, admin: 5000 },
-    },
-    {
-      id: 'AGT-003',
-      nama: 'Bidan Rina Kartika',
-      unit: 'Bidan',
-      status: 'Aktif',
-      nominalWajib: 50000,
-      koreksiBulanAwal: 3,
-      pin: '123456',
-      checklistByYear: {
-        2025: Array(12).fill(true),
-        2026: [true, true, true, true, false, false, false, false, false, false, false, false],
-        2027: emptyYearChecklist(),
-      },
-      riwayatWajib: [
-        { id: 'SW-304', bulan: 'April 2026', tanggal: '2026-04-25', nominal: 50000, metode: 'Kolektif Gaji' },
-        { id: 'SW-303', bulan: 'Maret 2026', tanggal: '2026-03-25', nominal: 50000, metode: 'Kolektif Gaji' },
-        { id: 'SW-302', bulan: 'Februari 2026', tanggal: '2026-02-25', nominal: 50000, metode: 'Kolektif Gaji' },
-        { id: 'SW-301', bulan: 'Januari 2026', tanggal: '2026-01-25', nominal: 50000, metode: 'Kolektif Gaji' },
-      ],
-      tagihanBulanIni: { dadakan: 100000, jajan: 55000, admin: 5000 },
-    },
-    {
-      id: 'AGT-004',
-      nama: 'Ns. Ahmad Hidayat',
-      unit: 'Perawat',
-      status: 'Aktif',
-      nominalWajib: 50000,
-      koreksiBulanAwal: 0,
-      pin: '123456',
-      checklistByYear: {
-        2025: Array(12).fill(true),
-        2026: [true, true, true, false, false, false, false, false, false, false, false, false],
-        2027: emptyYearChecklist(),
-      },
-      riwayatWajib: [
-        { id: 'SW-403', bulan: 'Maret 2026', tanggal: '2026-03-25', nominal: 50000, metode: 'Kolektif Gaji' },
-        { id: 'SW-402', bulan: 'Februari 2026', tanggal: '2026-02-25', nominal: 50000, metode: 'Kolektif Gaji' },
-        { id: 'SW-401', bulan: 'Januari 2026', tanggal: '2026-01-25', nominal: 50000, metode: 'Kolektif Gaji' },
-      ],
-      tagihanBulanIni: { dadakan: 0, jajan: 40000, admin: 5000 },
-    },
-    {
-      id: 'AGT-005',
-      nama: 'Dedi Kurniawan',
-      unit: 'Satpam',
-      status: 'Aktif',
-      nominalWajib: 50000,
-      koreksiBulanAwal: 4,
-      pin: '123456',
-      checklistByYear: {
-        2025: [true, true, true, true, true, true, false, false, false, false, false, false],
-        2026: [true, true, true, true, false, false, false, false, false, false, false, false],
-        2027: emptyYearChecklist(),
-      },
-      riwayatWajib: [
-        { id: 'SW-504', bulan: 'April 2026', tanggal: '2026-04-25', nominal: 50000, metode: 'Kolektif Gaji' },
-        { id: 'SW-503', bulan: 'Maret 2026', tanggal: '2026-03-25', nominal: 50000, metode: 'Kolektif Gaji' },
-        { id: 'SW-502', bulan: 'Februari 2026', tanggal: '2026-02-25', nominal: 50000, metode: 'Kolektif Gaji' },
-        { id: 'SW-501', bulan: 'Januari 2026', tanggal: '2026-01-25', nominal: 50000, metode: 'Kolektif Gaji' },
-      ],
-      tagihanBulanIni: { dadakan: 0, jajan: 85000, admin: 5000 },
-    },
-    {
-      id: 'AGT-006',
-      nama: 'Rizky Pratama',
-      unit: 'CS',
-      status: 'Bukan Anggota',
-      nominalWajib: 0,
-      koreksiBulanAwal: 0,
-      pin: '123456',
-      checklistByYear: {
-        2025: emptyYearChecklist(),
-        2026: emptyYearChecklist(),
-        2027: emptyYearChecklist(),
-      },
-      riwayatWajib: [],
-      tagihanBulanIni: { dadakan: 0, jajan: 45000, admin: 0 },
-    },
   ];
 
-  const initialLoans = [
-    {
-      id: 'PJM-101',
-      memberId: 'AGT-002',
-      nama: 'Siti Aminah, S.Farm',
-      plafon: 6000000,
-      tenor: 6,
-      angsuranPerBulan: 1000000,
-      cicilanKe: 4,
-      terbayar: 4000000,
-      sisaPiutang: 2000000,
-      status: 'Aktif',
-      tglPengajuan: '2026-01-10',
-      keperluan: 'Renovasi Dapur (#1)',
-    },
-    {
-      id: 'PJM-104',
-      memberId: 'AGT-002',
-      nama: 'Siti Aminah, S.Farm',
-      plafon: 1500000,
-      tenor: 3,
-      angsuranPerBulan: 500000,
-      cicilanKe: 1,
-      terbayar: 500000,
-      sisaPiutang: 1000000,
-      status: 'Aktif',
-      tglPengajuan: '2026-04-05',
-      keperluan: 'Biaya Sekolah Anak (#2)',
-    },
-    {
-      id: 'PJM-102',
-      memberId: 'AGT-003',
-      nama: 'Bidan Rina Kartika',
-      plafon: 5000000,
-      tenor: 10,
-      angsuranPerBulan: 500000,
-      cicilanKe: 3,
-      terbayar: 1500000,
-      sisaPiutang: 3500000,
-      status: 'Aktif',
-      tglPengajuan: '2026-02-05',
-      keperluan: 'Biaya Pendidikan Anak',
-    },
-    {
-      id: 'PJM-103',
-      memberId: 'AGT-005',
-      nama: 'Dedi Kurniawan',
-      plafon: 3000000,
-      tenor: 6,
-      angsuranPerBulan: 500000,
-      cicilanKe: 2,
-      terbayar: 1000000,
-      sisaPiutang: 2000000,
-      status: 'Aktif',
-      tglPengajuan: '2026-03-02',
-      keperluan: 'Perbaikan Motor',
-    },
-  ];
+  const mockLoans = [];
+  const mockCashBook = [];
 
-  const initialCashBook = [
-    {
-      id: 'TRX-001',
-      tanggal: '2026-04-25',
-      bulanIndex: 3,
-      keterangan: 'Kolektif Gaji Koperasi Bulan April 2026',
-      jenis: 'Kolektif Gaji',
-      sumber: 'Otomatis dari Posting Gaji',
-      tipe: 'Masuk',
-      metode: 'Bank',
-      nominal: 2850000,
-      memberNama: 'Kolektif Karyawan',
-    },
-    {
-      id: 'TRX-002',
-      tanggal: '2026-04-28',
-      bulanIndex: 3,
-      keterangan: 'Belanja Stok Kantin / Jajan Koperasi',
-      jenis: 'Beli ATK / Operasional',
-      sumber: 'Input Manual',
-      tipe: 'Keluar',
-      metode: 'Cash',
-      nominal: 950000,
-      memberNama: '-',
-    },
-    {
-      id: 'TRX-003',
-      tanggal: '2026-05-02',
-      bulanIndex: 4,
-      keterangan: 'Angsuran Transfer - Siti Aminah, S.Farm',
-      jenis: 'Angsuran/TF',
-      sumber: 'Input Manual',
-      tipe: 'Masuk',
-      metode: 'Bank',
-      nominal: 1000000,
-      memberNama: 'Siti Aminah, S.Farm',
-    },
-    {
-      id: 'TRX-004',
-      tanggal: '2026-05-05',
-      bulanIndex: 4,
-      keterangan: 'Biaya ATK & Buku Administrasi',
-      jenis: 'Beli ATK / Operasional',
-      sumber: 'Input Manual',
-      tipe: 'Keluar',
-      metode: 'Cash',
-      nominal: 250000,
-      memberNama: '-',
-    },
-    {
-      id: 'TRX-005',
-      tanggal: '2026-05-06',
-      bulanIndex: 4,
-      keterangan: 'Biaya Admin Pencairan Pinjaman - Dedi Kurniawan',
-      jenis: 'Pendapatan Admin',
-      sumber: 'Otomatis dari Pinjaman',
-      tipe: 'Masuk',
-      metode: 'Bank',
-      nominal: 50000,
-      memberNama: 'Dedi Kurniawan',
-    },
-  ];
+  const initialMembers = isApiMode() ? [] : mockMembers;
+  const initialLoans = isApiMode() ? [] : mockLoans;
+  const initialCashBook = isApiMode() ? [] : mockCashBook;
 
   // --- STATE UTAMA ---
   const state = {
-    // Auth & Navigasi
+    // Auth & Sesi
     isAuthenticated: false,
+    isAuthLoading: false,
+    isSyncing: false,
+    currentUser: null,
     loggedInRole: null,
     loginRole: 'admin',
-    loginUsername: DEFAULT_ADMIN_EMAIL,
-    loginPassword: DEFAULT_ADMIN_PASS,
-    loginMemberId: 'AGT-002',
-    loginPin: DEFAULT_MEMBER_PIN,
+    loginUsername: '',
+    loginPassword: '',
+    loginMemberId: '',
+    loginPin: '',
     loginError: '',
 
     viewMode: 'admin',
@@ -283,18 +69,19 @@
     members: JSON.parse(JSON.stringify(initialMembers)),
     loans: JSON.parse(JSON.stringify(initialLoans)),
     cashBook: JSON.parse(JSON.stringify(initialCashBook)),
+    users: [],
     saldoAwalKas: SALDO_AWAL_BANK + SALDO_AWAL_CASH,
 
     // Filter State
     searchQuery: '',
-    selectedMonth: 4, // Mei
-    selectedYear: 2026,
+    selectedMonth: new Date().getMonth(),
+    selectedYear: new Date().getFullYear(),
     selectedUnit: 'Semua',
     selectedTrxType: 'Semua',
     selectedKasAccount: 'Semua',
     selectedKasMonth: 'Semua',
     selectedKasYear: 'Semua',
-    selectedMemberId: 'AGT-002',
+    selectedMemberId: '',
 
     // Drawer & Modal State
     drawerMemberId: null,
@@ -322,7 +109,7 @@
     memberForm: { nama: '', unit: 'Perawat', status: 'Aktif', nominalWajib: 50000, koreksiBulanAwal: 0 },
     tagihanForm: { dadakan: 0, jajan: 0, admin: 5000 },
     loanForm: {
-      memberId: 'AGT-001',
+      memberId: '',
       plafon: 3000000,
       tenor: 6,
       biayaAdmin: 50000,
@@ -347,6 +134,7 @@
   };
 
   const listeners = new Set();
+  const tagihanTimers = {};
 
   function subscribe(fn) {
     listeners.add(fn);
@@ -354,6 +142,7 @@
   }
 
   function persistLocal() {
+    if (isApiMode()) return; // Saat mode API aktif, sumber kebenaran adalah Google Sheets
     try {
       const payload = {
         members: state.members,
@@ -362,12 +151,11 @@
         savedRecaps: state.savedRecaps,
       };
       localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
-    } catch (e) {
-      // Abaikan jika storage penuh / mode privat
-    }
+    } catch (_) {}
   }
 
   function loadLocal() {
+    if (isApiMode()) return;
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return;
@@ -382,15 +170,9 @@
           .filter(l => l.status === 'Aktif')
           .map(l => l.id);
       }
-      if (Array.isArray(parsed.cashBook)) {
-        state.cashBook = parsed.cashBook;
-      }
-      if (Array.isArray(parsed.savedRecaps)) {
-        state.savedRecaps = parsed.savedRecaps;
-      }
-    } catch (e) {
-      // Abaikan jika korup
-    }
+      if (Array.isArray(parsed.cashBook)) state.cashBook = parsed.cashBook;
+      if (Array.isArray(parsed.savedRecaps)) state.savedRecaps = parsed.savedRecaps;
+    } catch (_) {}
   }
 
   function notify() {
@@ -416,16 +198,26 @@
     }, 3500);
   }
 
-  // --- HELPER MULTI-TAHUN & MULTI-PINJAMAN ---
+  // --- HELPER NORMALISASI CHECKLIST (kompatibel checklistByYear & checklist dari GAS) ---
+  function getChecklistMap(m) {
+    if (!m) return {};
+    if (m.checklistByYear && typeof m.checklistByYear === 'object') return m.checklistByYear;
+    if (m.checklist && typeof m.checklist === 'object') return m.checklist;
+    return {};
+  }
+
   function getYearChecklist(m, year) {
-    return (m && m.checklistByYear && m.checklistByYear[year]) || emptyYearChecklist();
+    const map = getChecklistMap(m);
+    const list = map[year] || map[String(year)];
+    return Array.isArray(list) ? list : emptyYearChecklist();
   }
 
   function getPrevYearsMonths(m, year) {
     let total = Number(m.koreksiBulanAwal) || 0;
-    Object.keys(m.checklistByYear || {}).forEach(y => {
+    const map = getChecklistMap(m);
+    Object.keys(map).forEach(y => {
       if (Number(y) < year) {
-        total += (m.checklistByYear[Number(y)] || []).filter(Boolean).length;
+        total += (map[y] || []).filter(Boolean).length;
       }
     });
     return total;
@@ -433,7 +225,8 @@
 
   function getMemberTotalMonthsAllYears(m) {
     let total = Number(m.koreksiBulanAwal) || 0;
-    Object.values(m.checklistByYear || {}).forEach(arr => {
+    const map = getChecklistMap(m);
+    Object.values(map).forEach(arr => {
       total += (arr || []).filter(Boolean).length;
     });
     return total;
@@ -448,20 +241,23 @@
   }
 
   function getMemberTotalAngsuran(memberId) {
-    return getMemberActiveLoans(memberId).reduce((s, l) => s + l.angsuranPerBulan, 0);
+    return getMemberActiveLoans(memberId).reduce((s, l) => s + (Number(l.angsuranPerBulan) || 0), 0);
   }
 
   function getMemberTotalSisaPiutang(memberId) {
-    return getMemberActiveLoans(memberId).reduce((s, l) => s + l.sisaPiutang, 0);
+    return getMemberActiveLoans(memberId).reduce((s, l) => s + (Number(l.sisaPiutang) || 0), 0);
   }
 
   function getLoanPaymentHistory(loan) {
     if (Array.isArray(loan.riwayatBayar) && loan.riwayatBayar.length > 0) {
       return loan.riwayatBayar;
     }
+    if (Array.isArray(loan.riwayatCicilan) && loan.riwayatCicilan.length > 0) {
+      return loan.riwayatCicilan;
+    }
     const list = [];
-    const startDate = new Date(loan.tglPengajuan || '2026-01-10');
-    for (let i = 1; i <= loan.cicilanKe; i++) {
+    const startDate = new Date(loan.tglPengajuan || todayISO());
+    for (let i = 1; i <= (Number(loan.cicilanKe) || 0); i++) {
       const payDate = new Date(startDate);
       payDate.setMonth(startDate.getMonth() + i);
       list.push({
@@ -482,19 +278,32 @@
   }
 
   function getActivePortalMember() {
-    return state.members.find(m => m.id === state.selectedMemberId) || state.members[0];
+    return (
+      state.members.find(m => m.id === state.selectedMemberId) ||
+      state.members[0] || {
+        id: '-',
+        nama: (state.currentUser && state.currentUser.namaLengkap) || 'Anggota',
+        unit: '-',
+        status: 'Aktif',
+        nominalWajib: 0,
+        koreksiBulanAwal: 0,
+        checklistByYear: {},
+        riwayatWajib: [],
+        tagihanBulanIni: { dadakan: 0, jajan: 0, admin: 0 },
+      }
+    );
   }
 
   function getActivePortalLoans() {
     const active = getActivePortalMember();
-    return active ? state.loans.filter(l => l.memberId === active.id) : [];
+    return active && active.id !== '-' ? state.loans.filter(l => l.memberId === active.id) : [];
   }
 
   function getFilteredMembers() {
     const q = state.searchQuery.toLowerCase();
     return state.members.filter(m => {
       const matchSearch =
-        m.nama.toLowerCase().includes(q) || m.id.toLowerCase().includes(q);
+        (m.nama || '').toLowerCase().includes(q) || (m.id || '').toLowerCase().includes(q);
       const matchUnit = state.selectedUnit === 'Semua' || m.unit === state.selectedUnit;
       return matchSearch && matchUnit;
     });
@@ -503,43 +312,44 @@
   function getKpiStats() {
     const allMasuk = state.cashBook
       .filter(c => c.tipe === 'Masuk')
-      .reduce((s, c) => s + c.nominal, 0);
+      .reduce((s, c) => s + (Number(c.nominal) || 0), 0);
     const allKeluar = state.cashBook
       .filter(c => c.tipe === 'Keluar')
-      .reduce((s, c) => s + c.nominal, 0);
+      .reduce((s, c) => s + (Number(c.nominal) || 0), 0);
     const saldoAkhir = state.saldoAwalKas + allMasuk - allKeluar;
 
     const saldoTitipanKantin =
       state.cashBook
         .filter(c => c.tipe === 'Masuk' && c.jenis === 'Titipan Kantin')
-        .reduce((s, c) => s + c.nominal, 0) -
+        .reduce((s, c) => s + (Number(c.nominal) || 0), 0) -
       state.cashBook
         .filter(c => c.tipe === 'Keluar' && c.jenis === 'Setor Titipan Kantin')
-        .reduce((s, c) => s + c.nominal, 0);
+        .reduce((s, c) => s + (Number(c.nominal) || 0), 0);
 
     const saldoKasMilikKoperasi = saldoAkhir - saldoTitipanKantin;
     const totalSimpanan = state.members.reduce((s, m) => s + getMemberTotalSaldo(m), 0);
     const totalPiutang = state.loans
       .filter(l => l.status === 'Aktif')
-      .reduce((s, l) => s + l.sisaPiutang, 0);
+      .reduce((s, l) => s + (Number(l.sisaPiutang) || 0), 0);
     const totalPendapatanAdmin = state.cashBook
       .filter(c => c.tipe === 'Masuk' && c.jenis === 'Pendapatan Admin')
-      .reduce((s, c) => s + c.nominal, 0);
+      .reduce((s, c) => s + (Number(c.nominal) || 0), 0);
 
     let totalHakKoperasi = 0;
     let totalTitipanKantin = 0;
     state.members.forEach(m => {
       if (!state.selectedForRecap.includes(m.id)) return;
       const alreadyPaidThisMonth = Boolean(getYearChecklist(m, state.selectedYear)[state.selectedMonth]);
-      const wajib = m.status === 'Aktif' && !alreadyPaidThisMonth ? m.nominalWajib : 0;
+      const wajib = m.status === 'Aktif' && !alreadyPaidThisMonth ? Number(m.nominalWajib) || 0 : 0;
       const cicilan = getMemberActiveLoans(m.id)
         .filter(l => state.selectedLoanIdsForRecap.includes(l.id))
         .reduce((s, l) => {
           const isLastInstallment = l.cicilanKe + 1 >= l.tenor;
           return s + (isLastInstallment ? l.sisaPiutang : Math.min(l.angsuranPerBulan, l.sisaPiutang));
         }, 0);
-      totalHakKoperasi += wajib + cicilan + m.tagihanBulanIni.dadakan + m.tagihanBulanIni.admin;
-      totalTitipanKantin += m.tagihanBulanIni.jajan;
+      const t = m.tagihanBulanIni || { dadakan: 0, jajan: 0, admin: 0 };
+      totalHakKoperasi += wajib + cicilan + (Number(t.dadakan) || 0) + (Number(t.admin) || 0);
+      totalTitipanKantin += Number(t.jajan) || 0;
     });
 
     return {
@@ -582,8 +392,8 @@
         const ty = Number(tyStr);
         const tm = Number(tmStr) - 1;
         if (ty === y && tm === m) {
-          if (trx.tipe === 'Masuk') masuk += trx.nominal;
-          else keluar += trx.nominal;
+          if (trx.tipe === 'Masuk') masuk += Number(trx.nominal) || 0;
+          else keluar += Number(trx.nominal) || 0;
         }
       });
 
@@ -599,10 +409,10 @@
   function getKasSummary() {
     const akunBank = state.cashBook
       .filter(c => c.metode === 'Bank')
-      .reduce((s, c) => s + (c.tipe === 'Masuk' ? c.nominal : -c.nominal), 0);
+      .reduce((s, c) => s + (c.tipe === 'Masuk' ? Number(c.nominal) || 0 : -(Number(c.nominal) || 0)), 0);
     const akunCash = state.cashBook
       .filter(c => c.metode === 'Cash')
-      .reduce((s, c) => s + (c.tipe === 'Masuk' ? c.nominal : -c.nominal), 0);
+      .reduce((s, c) => s + (c.tipe === 'Masuk' ? Number(c.nominal) || 0 : -(Number(c.nominal) || 0)), 0);
 
     const baseSaldoAwal =
       state.selectedKasAccount === 'Semua'
@@ -616,7 +426,7 @@
       .sort(
         (a, b) =>
           new Date(a.tanggal).getTime() - new Date(b.tanggal).getTime() ||
-          a.id.localeCompare(b.id)
+          String(a.id).localeCompare(String(b.id))
       );
 
     let saldoAwalPeriode = baseSaldoAwal;
@@ -647,7 +457,7 @@
       }
 
       if (isBeforePeriod) {
-        saldoAwalPeriode += trx.tipe === 'Masuk' ? trx.nominal : -trx.nominal;
+        saldoAwalPeriode += trx.tipe === 'Masuk' ? Number(trx.nominal) || 0 : -(Number(trx.nominal) || 0);
       } else if (isInPeriod) {
         periodRows.push(trx);
       }
@@ -655,7 +465,7 @@
 
     let running = saldoAwalPeriode;
     const periodRowsWithBalance = periodRows.map(trx => {
-      running += trx.tipe === 'Masuk' ? trx.nominal : -trx.nominal;
+      running += trx.tipe === 'Masuk' ? Number(trx.nominal) || 0 : -(Number(trx.nominal) || 0);
       return { ...trx, saldoBerjalan: running };
     });
 
@@ -663,16 +473,16 @@
     const rowsWithBalance = periodRowsWithBalance.filter(c => {
       const matchType = state.selectedTrxType === 'Semua' || c.jenis === state.selectedTrxType;
       const matchSearch =
-        c.keterangan.toLowerCase().includes(q) || c.id.toLowerCase().includes(q);
+        (c.keterangan || '').toLowerCase().includes(q) || (c.id || '').toLowerCase().includes(q);
       return matchType && matchSearch;
     });
 
     const totalDebit = rowsWithBalance
       .filter(c => c.tipe === 'Masuk')
-      .reduce((s, c) => s + c.nominal, 0);
+      .reduce((s, c) => s + (Number(c.nominal) || 0), 0);
     const totalKredit = rowsWithBalance
       .filter(c => c.tipe === 'Keluar')
-      .reduce((s, c) => s + c.nominal, 0);
+      .reduce((s, c) => s + (Number(c.nominal) || 0), 0);
 
     return {
       saldoBank: SALDO_AWAL_BANK + akunBank,
@@ -687,21 +497,14 @@
 
   function getPortalEstimasi() {
     const active = getActivePortalMember();
-    const wajib = active.status === 'Aktif' ? active.nominalWajib : 0;
+    const wajib = active.status === 'Aktif' ? Number(active.nominalWajib) || 0 : 0;
     const cicilan = getMemberTotalAngsuran(active.id);
-    const jajan =
-      active.tagihanBulanIni.jajan +
-      active.tagihanBulanIni.dadakan +
-      active.tagihanBulanIni.admin;
-    return {
-      wajib,
-      cicilan,
-      jajan,
-      total: wajib + cicilan + jajan,
-    };
+    const t = active.tagihanBulanIni || { jajan: 0, dadakan: 0, admin: 0 };
+    const jajan = (Number(t.jajan) || 0) + (Number(t.dadakan) || 0) + (Number(t.admin) || 0);
+    return { wajib, cicilan, jajan, total: wajib + cicilan + jajan };
   }
 
-  // --- ACTIONS / HANDLERS ---
+  // --- ACTIONS / HANDLERS (SEMUA TERHUBUNG KE GOOGLE APPS SCRIPT) ---
   const actions = {
     handleLoginSubmit(e) {
       e.preventDefault();
@@ -748,41 +551,54 @@
       notify();
     },
 
-    handleToggleChecklist(memberId, monthIdx) {
+    async handleToggleChecklist(memberId, monthIdx) {
+      const target = state.members.find(m => m.id === memberId);
+      if (!target) return;
+      if (target.status !== 'Aktif') {
+        showToast('Anggota berstatus bukan anggota.', 'error');
+        return;
+      }
+
+      const currentYearList = [...getYearChecklist(target, state.selectedYear)];
+      const willBeChecked = !currentYearList[monthIdx];
+      currentYearList[monthIdx] = willBeChecked;
+
+      const bulanLabel = `${MONTH_FULL[monthIdx]} ${state.selectedYear}`;
+      const historyItem = {
+        id: `SW-${Date.now().toString().slice(-4)}`,
+        bulan: bulanLabel,
+        tanggal: todayISO(),
+        nominal: Number(target.nominalWajib) || 0,
+        metode: 'Manual/Checklist',
+      };
+
+      // Optimistic update agar UI responsif tanpa kedip
+      const prevMembers = state.members;
       state.members = state.members.map(m => {
         if (m.id !== memberId) return m;
-        if (m.status !== 'Aktif') {
-          showToast('Anggota berstatus bukan anggota.', 'error');
-          return m;
-        }
-        const currentYearList = [...getYearChecklist(m, state.selectedYear)];
-        const willBeChecked = !currentYearList[monthIdx];
-        currentYearList[monthIdx] = willBeChecked;
-
-        let nextHistory = [...m.riwayatWajib];
-        const bulanLabel = `${MONTH_FULL[monthIdx]} ${state.selectedYear}`;
-        if (willBeChecked) {
-          nextHistory.unshift({
-            id: `SW-${Date.now().toString().slice(-4)}`,
-            bulan: bulanLabel,
-            tanggal: todayISO(),
-            nominal: m.nominalWajib,
-            metode: 'Manual/Checklist',
-          });
-          showToast(`${m.nama} ditandai lunas untuk ${bulanLabel}`);
-        } else {
-          nextHistory = nextHistory.filter(h => h.bulan !== bulanLabel);
-        }
-        return {
-          ...m,
-          checklistByYear: {
-            ...m.checklistByYear,
-            [state.selectedYear]: currentYearList,
-          },
-          riwayatWajib: nextHistory,
-        };
+        const nextMap = { ...getChecklistMap(m), [state.selectedYear]: currentYearList };
+        const nextHistory = willBeChecked
+          ? [historyItem, ...(m.riwayatWajib || [])]
+          : (m.riwayatWajib || []).filter(h => h.bulan !== bulanLabel);
+        return { ...m, checklistByYear: nextMap, checklist: nextMap, riwayatWajib: nextHistory };
       });
       notify();
+
+      try {
+        if (isApiMode()) {
+          await window.API.toggleWajib(memberId, state.selectedYear, monthIdx, willBeChecked, historyItem);
+        }
+        if (willBeChecked) {
+          showToast(`${target.nama} ditandai lunas untuk ${bulanLabel}`);
+        } else {
+          showToast(`Status ${bulanLabel} dibatalkan.`);
+        }
+      } catch (err) {
+        // Rollback jika gagal simpan ke server
+        state.members = prevMembers;
+        notify();
+        showToast(err.message || 'Gagal menyimpan checklist ke spreadsheet.', 'error');
+      }
     },
 
     openAddMember() {
@@ -803,7 +619,7 @@
       notify();
     },
 
-    handleSaveMember(e) {
+    async handleSaveMember(e) {
       e.preventDefault();
       const namaTrimmed = state.memberForm.nama.trim();
       const nominalWajib = Math.max(0, Number(state.memberForm.nominalWajib) || 0);
@@ -812,8 +628,14 @@
         showToast('Nama anggota wajib diisi.', 'error');
         return;
       }
+
       if (state.memberModal.mode === 'add') {
         const newId = getNextPrefixedId(state.members, 'AGT', 1, 3);
+        const checklistMap = {
+          2025: emptyYearChecklist(),
+          2026: emptyYearChecklist(),
+          2027: emptyYearChecklist(),
+        };
         const newMember = {
           id: newId,
           nama: namaTrimmed,
@@ -822,62 +644,86 @@
           nominalWajib: state.memberForm.status === 'Aktif' ? nominalWajib : 0,
           koreksiBulanAwal,
           pin: DEFAULT_MEMBER_PIN,
-          checklistByYear: {
-            2025: emptyYearChecklist(),
-            2026: emptyYearChecklist(),
-            2027: emptyYearChecklist(),
-          },
+          checklistByYear: checklistMap,
+          checklist: checklistMap,
           riwayatWajib: [],
           tagihanBulanIni: { dadakan: 0, jajan: 0, admin: state.memberForm.status === 'Aktif' ? 5000 : 0 },
         };
-        state.members = [...state.members, newMember];
-        state.selectedForRecap = [...state.selectedForRecap, newId];
-        showToast(`Anggota ${newMember.nama} berhasil ditambahkan!`);
+
+        try {
+          if (isApiMode()) {
+            await window.API.saveMember(newMember, 'add');
+          }
+          state.members = [...state.members, newMember];
+          state.selectedForRecap = [...state.selectedForRecap, newId];
+          showToast(`Anggota ${newMember.nama} berhasil disimpan ke spreadsheet!`);
+        } catch (err) {
+          showToast(err.message || 'Gagal menambah anggota ke spreadsheet.', 'error');
+          return;
+        }
       } else if (state.memberModal.data) {
         const targetId = state.memberModal.data.id;
-        state.members = state.members.map(m =>
-          m.id === targetId
-            ? {
-                ...m,
-                nama: namaTrimmed,
-                unit: state.memberForm.unit,
-                status: state.memberForm.status,
-                nominalWajib: state.memberForm.status === 'Aktif' ? nominalWajib : 0,
-                koreksiBulanAwal,
-              }
-            : m
-        );
-        showToast(`Data ${namaTrimmed} berhasil diperbarui!`);
+        const checklistMap = getChecklistMap(state.memberModal.data);
+        const updatedMember = {
+          ...state.memberModal.data,
+          nama: namaTrimmed,
+          unit: state.memberForm.unit,
+          status: state.memberForm.status,
+          nominalWajib: state.memberForm.status === 'Aktif' ? nominalWajib : 0,
+          koreksiBulanAwal,
+          checklistByYear: checklistMap,
+          checklist: checklistMap,
+        };
+
+        try {
+          if (isApiMode()) {
+            await window.API.saveMember(updatedMember, 'edit');
+          }
+          state.members = state.members.map(m => (m.id === targetId ? updatedMember : m));
+          showToast(`Data ${namaTrimmed} berhasil diperbarui di spreadsheet!`);
+        } catch (err) {
+          showToast(err.message || 'Gagal memperbarui anggota di spreadsheet.', 'error');
+          return;
+        }
       }
+
       state.memberModal = { open: false, mode: 'add', data: null };
       notify();
     },
 
     openTagihanModal(member) {
       state.tagihanForm = {
-        dadakan: member.tagihanBulanIni.dadakan || 0,
-        jajan: member.tagihanBulanIni.jajan || 0,
-        admin: member.tagihanBulanIni.admin || 0,
+        dadakan: (member.tagihanBulanIni && member.tagihanBulanIni.dadakan) || 0,
+        jajan: (member.tagihanBulanIni && member.tagihanBulanIni.jajan) || 0,
+        admin: (member.tagihanBulanIni && member.tagihanBulanIni.admin) || 0,
       };
       state.tagihanModal = { open: true, member };
       notify();
     },
 
-    handleSaveTagihan(e) {
+    async handleSaveTagihan(e) {
       e.preventDefault();
       if (!state.tagihanModal.member) return;
       const target = state.tagihanModal.member;
-      const dadakan = Math.max(0, Number(state.tagihanForm.dadakan) || 0);
-      const jajan = Math.max(0, Number(state.tagihanForm.jajan) || 0);
-      const admin = Math.max(0, Number(state.tagihanForm.admin) || 0);
-      state.members = state.members.map(m =>
-        m.id === target.id
-          ? { ...m, tagihanBulanIni: { dadakan, jajan, admin } }
-          : m
-      );
-      showToast(`Tagihan tambahan ${target.nama} diperbarui!`);
-      state.tagihanModal = { open: false, member: null };
-      notify();
+      const tagihanBulanIni = {
+        dadakan: Math.max(0, Number(state.tagihanForm.dadakan) || 0),
+        jajan: Math.max(0, Number(state.tagihanForm.jajan) || 0),
+        admin: Math.max(0, Number(state.tagihanForm.admin) || 0),
+      };
+
+      try {
+        if (isApiMode()) {
+          await window.API.saveTagihan(target.id, tagihanBulanIni);
+        }
+        state.members = state.members.map(m =>
+          m.id === target.id ? { ...m, tagihanBulanIni } : m
+        );
+        showToast(`Tagihan tambahan ${target.nama} disimpan ke spreadsheet!`);
+        state.tagihanModal = { open: false, member: null };
+        notify();
+      } catch (err) {
+        showToast(err.message || 'Gagal menyimpan tagihan tambahan.', 'error');
+      }
     },
 
     toggleSelectForRecap(memberId) {
@@ -926,12 +772,23 @@
 
     updateInlineTagihan(memberId, field, value) {
       const cleanVal = Math.max(0, Number(value) || 0);
-      state.members = state.members.map(m =>
-        m.id === memberId
-          ? { ...m, tagihanBulanIni: { ...m.tagihanBulanIni, [field]: cleanVal } }
-          : m
-      );
+      let nextTagihan = null;
+      state.members = state.members.map(m => {
+        if (m.id !== memberId) return m;
+        nextTagihan = { ...(m.tagihanBulanIni || { jajan: 0, dadakan: 0, admin: 0 }), [field]: cleanVal };
+        return { ...m, tagihanBulanIni: nextTagihan };
+      });
       persistLocal();
+
+      // Debounce auto-save ke Google Sheets saat selesai mengetik
+      if (isApiMode() && nextTagihan) {
+        clearTimeout(tagihanTimers[memberId]);
+        tagihanTimers[memberId] = setTimeout(() => {
+          window.API.saveTagihan(memberId, nextTagihan).catch(err => {
+            showToast(err.message || 'Gagal auto-simpan tagihan.', 'error');
+          });
+        }, 700);
+      }
     },
 
     buildCurrentRecapPayload() {
@@ -939,7 +796,7 @@
         .filter(m => state.selectedForRecap.includes(m.id))
         .map(m => {
           const alreadyPaidThisMonth = Boolean(getYearChecklist(m, state.selectedYear)[state.selectedMonth]);
-          const wajib = m.status === 'Aktif' && !alreadyPaidThisMonth ? m.nominalWajib : 0;
+          const wajib = m.status === 'Aktif' && !alreadyPaidThisMonth ? Number(m.nominalWajib) || 0 : 0;
           const memberSelectedLoans = getMemberActiveLoans(m.id).filter(l =>
             state.selectedLoanIdsForRecap.includes(l.id)
           );
@@ -947,7 +804,10 @@
             const isLastInstallment = l.cicilanKe + 1 >= l.tenor;
             return s + (isLastInstallment ? l.sisaPiutang : Math.min(l.angsuranPerBulan, l.sisaPiutang));
           }, 0);
-          const { dadakan, jajan, admin } = m.tagihanBulanIni;
+          const t = m.tagihanBulanIni || { dadakan: 0, jajan: 0, admin: 0 };
+          const dadakan = Number(t.dadakan) || 0;
+          const jajan = Number(t.jajan) || 0;
+          const admin = Number(t.admin) || 0;
           return {
             memberId: m.id,
             nama: m.nama,
@@ -976,7 +836,7 @@
       showToast('File Excel (.csv) berhasil diunduh!');
     },
 
-    handleCreateRecap() {
+    async handleCreateRecap() {
       if (state.selectedForRecap.length === 0) {
         showToast('Pilih minimal 1 anggota untuk dibuat rekapan.', 'error');
         return;
@@ -985,6 +845,7 @@
       const newRecap = {
         id: getNextPrefixedId(state.savedRecaps, 'RKP', 1, 4),
         monthIndex: state.selectedMonth,
+        month: state.selectedMonth,
         year: state.selectedYear,
         label: payload.label,
         createdAt: todayISO(),
@@ -996,10 +857,18 @@
         totalKantin: payload.totalKantin,
         grandTotal: payload.grandTotal,
       };
-      state.savedRecaps = [newRecap, ...state.savedRecaps];
-      state.rekapSubTab = 'daftar_rekapan';
-      showToast(`Rekapan ${newRecap.label} (${payload.items.length} anggota) disimpan ke Daftar Rekapan!`);
-      notify();
+
+      try {
+        if (isApiMode()) {
+          await window.API.saveRecap(newRecap);
+        }
+        state.savedRecaps = [newRecap, ...state.savedRecaps];
+        state.rekapSubTab = 'daftar_rekapan';
+        showToast(`Rekapan ${newRecap.label} disimpan ke spreadsheet!`);
+        notify();
+      } catch (err) {
+        showToast(err.message || 'Gagal menyimpan rekapan ke spreadsheet.', 'error');
+      }
     },
 
     handleOpenPostRecap(recapId) {
@@ -1015,14 +884,14 @@
       notify();
     },
 
-    handleConfirmRekonsiliasi(e) {
+    async handleConfirmRekonsiliasi(e) {
       e.preventDefault();
       if (!state.activeRecapToPost) return;
       const recap = state.activeRecapToPost;
-      const targetIds = recap.memberIds;
+      const targetIds = recap.memberIds || [];
       const targetLoanIds = recap.loanIds || null;
-      const targetMonth = recap.monthIndex;
-      const targetYear = recap.year;
+      const targetMonth = typeof recap.monthIndex === 'number' ? recap.monthIndex : Number(recap.month) || 0;
+      const targetYear = Number(recap.year) || state.selectedYear;
       const reimburse = Math.max(0, Number(state.rekonForm.reimburseDapur) || 0);
       const hasTransferInput =
         state.rekonForm.transferRiil !== '' &&
@@ -1034,12 +903,12 @@
       const metodePenerimaan = state.rekonForm.metodePenerimaan || 'Bank';
       const postingDate = todayISO();
 
-      // 1. Update Simpanan Wajib (+1 bulan) & reset tagihan bulanan
-      state.members = state.members.map(m => {
+      const updatedMembers = [];
+      const nextMembers = state.members.map(m => {
         if (!targetIds.includes(m.id)) return m;
         const yearList = [...getYearChecklist(m, targetYear)];
-        const nextHistory = [...m.riwayatWajib];
-        const recapItem = recap.items.find(i => i.memberId === m.id);
+        const nextHistory = [...(m.riwayatWajib || [])];
+        const recapItem = (recap.items || []).find(i => i.memberId === m.id);
         const billedWajib = recapItem ? recapItem.wajib : m.nominalWajib;
         if (m.status === 'Aktif' && !yearList[targetMonth] && billedWajib > 0) {
           yearList[targetMonth] = true;
@@ -1051,19 +920,20 @@
             metode: 'Kolektif Gaji',
           });
         }
-        return {
+        const nextMap = { ...getChecklistMap(m), [targetYear]: yearList };
+        const updated = {
           ...m,
-          checklistByYear: {
-            ...m.checklistByYear,
-            [targetYear]: yearList,
-          },
+          checklistByYear: nextMap,
+          checklist: nextMap,
           riwayatWajib: nextHistory,
-          tagihanBulanIni: { ...m.tagihanBulanIni, dadakan: 0, jajan: 0, admin: 0 },
+          tagihanBulanIni: { ...(m.tagihanBulanIni || {}), dadakan: 0, jajan: 0, admin: 0 },
         };
+        updatedMembers.push(updated);
+        return updated;
       });
 
-      // 2. Kurangi sisa pinjaman aktif yang terpilih di rekapan
-      state.loans = state.loans.map(l => {
+      const updatedLoans = [];
+      const nextLoans = state.loans.map(l => {
         const isLoanTargeted = targetLoanIds
           ? targetLoanIds.includes(l.id)
           : targetIds.includes(l.memberId);
@@ -1081,20 +951,22 @@
             metode: 'Kolektif Gaji',
             keterangan: `Posting ${recap.label} (${recap.id})`,
           };
-          return {
+          const updated = {
             ...l,
             cicilanKe: nextCicilanKe,
-            terbayar: l.terbayar + paidAmount,
+            terbayar: (Number(l.terbayar) || 0) + paidAmount,
             sisaPiutang: nextSisa,
             status: isLastInstallment || nextSisa === 0 ? 'LUNAS' : 'Aktif',
             riwayatBayar: [newHistEntry, ...existingHist],
+            riwayatCicilan: [newHistEntry, ...existingHist],
           };
+          updatedLoans.push(updated);
+          return updated;
         }
         return l;
       });
 
-      // 3. Pemisahan Hak Koperasi, Pendapatan Admin, & Titipan Kantin ke Buku Kas
-      const totalAdminRecap = recap.items.reduce((s, i) => s + (i.admin || 0), 0);
+      const totalAdminRecap = (recap.items || []).reduce((s, i) => s + (i.admin || 0), 0);
       const titipanKantinDiterima = Math.min(nominalTransfer, Math.max(0, recap.totalKantin - reimburse));
       const sisaUntukHak = Math.max(0, nominalTransfer - titipanKantinDiterima);
       const adminDiterima = Math.min(sisaUntukHak, totalAdminRecap);
@@ -1102,7 +974,6 @@
 
       const newTrxEntries = [];
       let tempCashList = [...state.cashBook];
-
       const pushTrx = entry => {
         const nextId = getNextPrefixedId(tempCashList, 'TRX', 1, 3);
         const created = { id: nextId, ...entry };
@@ -1123,7 +994,6 @@
           memberNama: 'Kolektif Karyawan',
         });
       }
-
       if (adminDiterima > 0) {
         pushTrx({
           tanggal: postingDate,
@@ -1137,7 +1007,6 @@
           memberNama: 'Kolektif Karyawan',
         });
       }
-
       if (titipanKantinDiterima > 0) {
         pushTrx({
           tanggal: postingDate,
@@ -1152,22 +1021,29 @@
         });
       }
 
-      state.cashBook = [...newTrxEntries.reverse(), ...state.cashBook];
-
-      // 4. Tandai rekapan sebagai Terposting
-      state.savedRecaps = state.savedRecaps.map(r =>
-        r.id === recap.id ? { ...r, status: 'Terposting', postedAt: postingDate } : r
-      );
-      state.activeRecapToPost = null;
-      state.rekonModal = false;
-      showToast(`Rekapan ${recap.label} berhasil diposting ke Buku Kas!`);
-      if (newTrxEntries[0]) {
-        state.receiptModal = { open: true, trx: newTrxEntries[newTrxEntries.length - 1] };
+      try {
+        if (isApiMode()) {
+          await window.API.postRecap(recap.id, postingDate, updatedMembers, updatedLoans, newTrxEntries);
+        }
+        state.members = nextMembers;
+        state.loans = nextLoans;
+        state.cashBook = [...newTrxEntries.reverse(), ...state.cashBook];
+        state.savedRecaps = state.savedRecaps.map(r =>
+          r.id === recap.id ? { ...r, status: 'Terposting', postedAt: postingDate } : r
+        );
+        state.activeRecapToPost = null;
+        state.rekonModal = false;
+        showToast(`Rekapan ${recap.label} berhasil diposting ke spreadsheet!`);
+        if (newTrxEntries[0]) {
+          state.receiptModal = { open: true, trx: newTrxEntries[newTrxEntries.length - 1] };
+        }
+        notify();
+      } catch (err) {
+        showToast(err.message || 'Gagal memposting rekapan ke spreadsheet.', 'error');
       }
-      notify();
     },
 
-    handleSaveLoan(e) {
+    async handleSaveLoan(e) {
       e.preventDefault();
       const plafon = Number(state.loanForm.plafon);
       const tenor = Number(state.loanForm.tenor);
@@ -1182,6 +1058,7 @@
       const today = todayISO();
       const isPotongAwal = state.loanForm.metodeAdmin === 'potong_awal';
       const totalTagihan = isPotongAwal ? plafon : plafon + biayaAdmin;
+      const uangBersih = isPotongAwal ? Math.max(0, plafon - biayaAdmin) : plafon;
       const angsuranPerBulan = Math.round(totalTagihan / tenor);
 
       const newLoan = {
@@ -1190,16 +1067,19 @@
         nama: targetMember.nama,
         plafon,
         tenor,
+        biayaAdmin,
+        metodeAdmin: state.loanForm.metodeAdmin,
+        uangBersih,
         angsuranPerBulan,
         cicilanKe: 0,
         terbayar: 0,
         sisaPiutang: totalTagihan,
         status: 'Aktif',
         tglPengajuan: today,
+        metodePencairan: state.loanForm.metodePencairan,
         keperluan: `${state.loanForm.keperluan.trim() || 'Kebutuhan Pribadi'} (#${loanNumber})`,
+        riwayatCicilan: [],
       };
-      state.loans = [newLoan, ...state.loans];
-      state.selectedLoanIdsForRecap = [...state.selectedLoanIdsForRecap, newLoan.id];
 
       const trxOut = {
         id: getNextPrefixedId(state.cashBook, 'TRX', 1, 3),
@@ -1230,30 +1110,36 @@
         });
       }
 
-      state.cashBook = [...newEntries, ...state.cashBook];
-      state.loanModal = false;
-      state.loanForm = {
-        memberId: 'AGT-001',
-        plafon: 3000000,
-        tenor: 6,
-        biayaAdmin: 50000,
-        metodeAdmin: 'potong_awal',
-        metodePencairan: 'Bank',
-        keperluan: '',
-      };
-      showToast(`Pinjaman #${loanNumber} untuk ${targetMember.nama} berhasil dicairkan!`);
-      state.receiptModal = { open: true, trx: trxOut };
-      notify();
+      try {
+        if (isApiMode()) {
+          await window.API.saveLoan(newLoan, newEntries);
+        }
+        state.loans = [newLoan, ...state.loans];
+        state.selectedLoanIdsForRecap = [...state.selectedLoanIdsForRecap, newLoan.id];
+        state.cashBook = [...newEntries, ...state.cashBook];
+        state.loanModal = false;
+        state.loanForm = {
+          memberId: (state.members[0] && state.members[0].id) || '',
+          plafon: 3000000,
+          tenor: 6,
+          biayaAdmin: 50000,
+          metodeAdmin: 'potong_awal',
+          metodePencairan: 'Bank',
+          keperluan: '',
+        };
+        showToast(`Pinjaman #${loanNumber} untuk ${targetMember.nama} berhasil disimpan!`);
+        state.receiptModal = { open: true, trx: trxOut };
+        notify();
+      } catch (err) {
+        showToast(err.message || 'Gagal menyimpan pinjaman ke spreadsheet.', 'error');
+      }
     },
 
-    handleApprovePortalLoan(loanId, metodePencairan = 'Bank', biayaAdmin = 50000) {
+    async handleApprovePortalLoan(loanId, metodePencairan = 'Bank', biayaAdmin = 50000) {
       const targetLoan = state.loans.find(l => l.id === loanId && l.status === 'Menunggu Persetujuan');
       if (!targetLoan) return;
       const cleanAdmin = Math.max(0, biayaAdmin);
       const today = todayISO();
-
-      state.loans = state.loans.map(l => (l.id === loanId ? { ...l, status: 'Aktif' } : l));
-      state.selectedLoanIdsForRecap = Array.from(new Set([...state.selectedLoanIdsForRecap, loanId]));
 
       const trxOut = {
         id: getNextPrefixedId(state.cashBook, 'TRX', 1, 3),
@@ -1284,21 +1170,37 @@
         });
       }
 
-      state.cashBook = [...newEntries, ...state.cashBook];
-      showToast(`Pengajuan ${targetLoan.id} disetujui & dicairkan via ${metodePencairan}!`);
-      state.receiptModal = { open: true, trx: trxOut };
-      notify();
+      try {
+        if (isApiMode()) {
+          await window.API.updateLoanStatus(loanId, 'Aktif', newEntries);
+        }
+        state.loans = state.loans.map(l => (l.id === loanId ? { ...l, status: 'Aktif' } : l));
+        state.selectedLoanIdsForRecap = Array.from(new Set([...state.selectedLoanIdsForRecap, loanId]));
+        state.cashBook = [...newEntries, ...state.cashBook];
+        showToast(`Pengajuan ${targetLoan.id} disetujui & dicairkan via ${metodePencairan}!`);
+        state.receiptModal = { open: true, trx: trxOut };
+        notify();
+      } catch (err) {
+        showToast(err.message || 'Gagal menyetujui pinjaman.', 'error');
+      }
     },
 
-    handleRejectPortalLoan(loanId) {
-      state.loans = state.loans.map(l =>
-        l.id === loanId && l.status === 'Menunggu Persetujuan' ? { ...l, status: 'Ditolak' } : l
-      );
-      showToast('Pengajuan pinjaman ditolak.', 'error');
-      notify();
+    async handleRejectPortalLoan(loanId) {
+      try {
+        if (isApiMode()) {
+          await window.API.updateLoanStatus(loanId, 'Ditolak', []);
+        }
+        state.loans = state.loans.map(l =>
+          l.id === loanId && l.status === 'Menunggu Persetujuan' ? { ...l, status: 'Ditolak' } : l
+        );
+        showToast('Pengajuan pinjaman ditolak.', 'error');
+        notify();
+      } catch (err) {
+        showToast(err.message || 'Gagal menolak pinjaman.', 'error');
+      }
     },
 
-    handlePortalLoanSubmit(e) {
+    async handlePortalLoanSubmit(e) {
       e.preventDefault();
       const plafon = Number(state.portalLoanForm.plafon);
       const tenor = Number(state.portalLoanForm.tenor);
@@ -1315,22 +1217,35 @@
         nama: active.nama,
         plafon,
         tenor,
+        biayaAdmin: 0,
+        metodeAdmin: 'potong_awal',
+        uangBersih: plafon,
         angsuranPerBulan: Math.round(plafon / tenor),
         cicilanKe: 0,
         terbayar: 0,
         sisaPiutang: plafon,
         status: 'Menunggu Persetujuan',
         tglPengajuan: todayISO(),
+        metodePencairan: 'Bank',
         keperluan: `${keperluan} (#${loanNumber})`,
+        riwayatCicilan: [],
       };
-      state.loans = [newLoan, ...state.loans];
-      state.portalLoanModal = false;
-      state.portalLoanForm = { plafon: 2000000, tenor: 6, keperluan: '' };
-      showToast('Pengajuan pinjaman dikirim & menunggu persetujuan Bendahara.');
-      notify();
+
+      try {
+        if (isApiMode()) {
+          await window.API.saveLoan(newLoan, []);
+        }
+        state.loans = [newLoan, ...state.loans];
+        state.portalLoanModal = false;
+        state.portalLoanForm = { plafon: 2000000, tenor: 6, keperluan: '' };
+        showToast('Pengajuan pinjaman dikirim & menunggu persetujuan Bendahara.');
+        notify();
+      } catch (err) {
+        showToast(err.message || 'Gagal mengirim pengajuan pinjaman.', 'error');
+      }
     },
 
-    handleSaveKas(e) {
+    async handleSaveKas(e) {
       e.preventDefault();
       const nominal = Number(state.kasForm.nominal);
       const keterangan = state.kasForm.keterangan.trim();
@@ -1362,42 +1277,54 @@
         memberNama: '-',
       };
 
-      state.cashBook = [newTrx, ...state.cashBook];
-      if (state.selectedKasAccount !== 'Semua' && state.selectedKasAccount !== newTrx.metode) {
-        state.selectedKasAccount = 'Semua';
+      try {
+        if (isApiMode()) {
+          await window.API.saveKas(newTrx);
+        }
+        state.cashBook = [newTrx, ...state.cashBook];
+        if (state.selectedKasAccount !== 'Semua' && state.selectedKasAccount !== newTrx.metode) {
+          state.selectedKasAccount = 'Semua';
+        }
+        if (state.selectedKasMonth !== 'Semua' && Number(state.selectedKasMonth) !== bulanIndex) {
+          state.selectedKasMonth = 'Semua';
+        }
+        if (state.selectedKasYear !== 'Semua' && state.selectedKasYear !== tanggal.split('-')[0]) {
+          state.selectedKasYear = 'Semua';
+        }
+        if (state.selectedTrxType !== 'Semua' && state.selectedTrxType !== newTrx.jenis) {
+          state.selectedTrxType = 'Semua';
+        }
+        if (state.searchQuery) state.searchQuery = '';
+        state.kasModal = false;
+        state.kasForm = {
+          tanggal: todayISO(),
+          keterangan: '',
+          jenis: 'Beli ATK / Operasional',
+          tipe: 'Keluar',
+          metode: 'Bank',
+          nominal: '',
+        };
+        showToast('Transaksi kas manual berhasil disimpan ke spreadsheet!');
+        state.receiptModal = { open: true, trx: newTrx };
+        notify();
+      } catch (err) {
+        showToast(err.message || 'Gagal menyimpan transaksi kas ke spreadsheet.', 'error');
       }
-      if (state.selectedKasMonth !== 'Semua' && Number(state.selectedKasMonth) !== bulanIndex) {
-        state.selectedKasMonth = 'Semua';
-      }
-      if (state.selectedKasYear !== 'Semua' && state.selectedKasYear !== tanggal.split('-')[0]) {
-        state.selectedKasYear = 'Semua';
-      }
-      if (state.selectedTrxType !== 'Semua' && state.selectedTrxType !== newTrx.jenis) {
-        state.selectedTrxType = 'Semua';
-      }
-      if (state.searchQuery) {
-        state.searchQuery = '';
-      }
-      state.kasModal = false;
-      state.kasForm = {
-        tanggal: todayISO(),
-        keterangan: '',
-        jenis: 'Beli ATK / Operasional',
-        tipe: 'Keluar',
-        metode: 'Bank',
-        nominal: '',
-      };
-      showToast('Transaksi kas manual berhasil dicatat!');
-      state.receiptModal = { open: true, trx: newTrx };
-      notify();
     },
 
-    handleDeleteManualKas(trxId) {
+    async handleDeleteManualKas(trxId) {
       const target = state.cashBook.find(c => c.id === trxId);
       if (!target || target.sumber !== 'Input Manual') return;
-      state.cashBook = state.cashBook.filter(c => c.id !== trxId);
-      showToast(`Transaksi manual ${trxId} telah dihapus.`);
-      notify();
+      try {
+        if (isApiMode()) {
+          await window.API.deleteKas(trxId);
+        }
+        state.cashBook = state.cashBook.filter(c => c.id !== trxId);
+        showToast(`Transaksi manual ${trxId} telah dihapus dari spreadsheet.`);
+        notify();
+      } catch (err) {
+        showToast(err.message || 'Gagal menghapus transaksi dari spreadsheet.', 'error');
+      }
     },
   };
 
