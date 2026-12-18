@@ -1,9 +1,39 @@
 /**
  * Bootstrap Utama Aplikasi Baiturrahman Pay
- * Mengatur render layout utama, Chart.js, Event Delegation, PWA Service Worker & Lucide Icons.
+ * - Login asli terhubung ke Google Apps Script & sheet Users
+ * - Tanpa tombol switcher Bendahara/Portal Anggota di header
+ * - Render parsial (anti-flicker) untuk modal, drawer, dan toast
+ * - Sinkronisasi otomatis data asli dari Google Sheets
  */
 (function () {
   let cashflowChartInstance = null;
+  let lastViewSignature = '';
+
+  function refreshIcons(rootEl) {
+    if (!window.lucide) return;
+    if (rootEl) {
+      window.lucide.createIcons({ root: rootEl });
+    } else {
+      window.lucide.createIcons();
+    }
+  }
+
+  function showToast(msg, type = 'success') {
+    const { state } = window.Store;
+    state.toast = { msg, type };
+    window.Components.renderToast();
+    clearTimeout(showToast._timer);
+    showToast._timer = setTimeout(() => {
+      state.toast = null;
+      window.Components.renderToast();
+    }, 3200);
+  }
+
+  function renderModalsOnly() {
+    const modalRoot = document.getElementById('modal-root');
+    window.Modals.render();
+    refreshIcons(modalRoot);
+  }
 
   function renderChart() {
     const canvas = document.getElementById('cashflow-chart');
@@ -74,20 +104,122 @@
     });
   }
 
+  function applySessionUser(user) {
+    const { state } = window.Store;
+    state.isAuthenticated = true;
+    state.currentUser = user;
+    state.loggedInRole = user.role === 'admin' ? 'admin' : 'member';
+    state.viewMode = user.role === 'admin' ? 'admin' : 'member';
+    if (user.memberId) {
+      state.selectedMemberId = user.memberId;
+    }
+    state.loginError = '';
+  }
+
+  function clearSessionState() {
+    const { state } = window.Store;
+    state.isAuthenticated = false;
+    state.currentUser = null;
+    state.loggedInRole = null;
+    state.drawerMemberId = null;
+    state.loanHistoryMember = null;
+    state.memberModal = { open: false, mode: 'add', data: null };
+    state.tagihanModal = { open: false, member: null };
+    state.loanModal = false;
+    state.rekonModal = false;
+    state.kasModal = false;
+    state.receiptModal = { open: false, trx: null };
+  }
+
+  async function syncDataFromServer(silent = false) {
+    if (!window.API.isConfigured()) {
+      showToast('Mode API belum aktif. Cek public/js/config.js.', 'error');
+      return;
+    }
+    const { state } = window.Store;
+    try {
+      state.isSyncing = true;
+      const res = await window.API.getAllData();
+      if (res && res.data) {
+        if (Array.isArray(res.data.members)) state.members = res.data.members;
+        if (Array.isArray(res.data.loans)) state.loans = res.data.loans;
+        if (Array.isArray(res.data.savedRecaps)) state.savedRecaps = res.data.savedRecaps;
+        if (Array.isArray(res.data.cashBook)) state.cashBook = res.data.cashBook;
+        if (Array.isArray(res.data.users)) state.users = res.data.users;
+        if (state.viewMode === 'member' && state.currentUser && state.currentUser.memberId) {
+          state.selectedMemberId = state.currentUser.memberId;
+        }
+      }
+      renderApp();
+      if (!silent) showToast('Data tersinkron dengan Google Sheets.');
+    } catch (err) {
+      if (err && err.code === 'UNAUTHORIZED') {
+        window.API.setToken('');
+        clearSessionState();
+        renderApp();
+        showToast('Sesi habis, silakan login ulang.', 'error');
+      } else {
+        showToast(err.message || 'Gagal memuat data dari server.', 'error');
+      }
+    } finally {
+      state.isSyncing = false;
+    }
+  }
+
+  async function restoreSessionOnLoad() {
+    const token = window.API.getToken();
+    if (!token || !window.API.isConfigured()) return;
+    try {
+      const res = await window.API.verifySession();
+      if (res && res.data && res.data.user) {
+        applySessionUser(res.data.user);
+        renderApp();
+        await syncDataFromServer(true);
+      }
+    } catch (_) {
+      window.API.setToken('');
+      clearSessionState();
+      renderApp();
+    }
+  }
+
+  function renderMainContentOnly() {
+    const mainInner = document.getElementById('main-content-inner');
+    if (!mainInner) {
+      renderApp();
+      return;
+    }
+    const { state } = window.Store;
+    let html = '';
+    if (state.adminTab === 'dashboard') html = window.Views.dashboard();
+    else if (state.adminTab === 'simpanan') html = window.Views.simpananWajib();
+    else if (state.adminTab === 'rekap') html = window.Views.pinjaman();
+    else if (state.adminTab === 'kas') html = window.Views.bukuKas();
+
+    mainInner.innerHTML = html;
+    refreshIcons(mainInner);
+    if (state.adminTab === 'dashboard') renderChart();
+  }
+
   function renderApp() {
     const appEl = document.getElementById('app');
     if (!appEl) return;
 
     const { state } = window.Store;
     const { MONTH_FULL } = window.APP_CONFIG;
+    const { escapeHtml } = window.Utils;
 
     if (!state.isAuthenticated) {
+      lastViewSignature = 'login';
       appEl.innerHTML = window.Views.login();
-      window.Modals.render();
+      renderModalsOnly();
       window.Components.renderToast();
-      if (window.lucide) window.lucide.createIcons();
+      refreshIcons(appEl);
       return;
     }
+
+    const activeUserName = (state.currentUser && state.currentUser.namaLengkap) || (state.loggedInRole === 'admin' ? 'Bendahara' : 'Anggota');
+    const isAdmin = state.loggedInRole === 'admin';
 
     const adminNavItems = [
       { id: 'dashboard', label: 'Dashboard Utama', icon: 'layout-dashboard' },
@@ -106,10 +238,24 @@
       activeViewHtml = window.Views.portalAnggota();
     }
 
+    const nextSig = `${state.viewMode}|${state.adminTab}|${state.isSidebarCollapsed}|${state.isMobileSidebarOpen}|${activeUserName}`;
+    // Jika layout utama sama, cukup update konten & modal agar tidak berkedip
+    if (
+      state.viewMode === 'admin' &&
+      lastViewSignature === nextSig &&
+      document.getElementById('main-content-inner')
+    ) {
+      renderMainContentOnly();
+      renderModalsOnly();
+      window.Components.renderToast();
+      return;
+    }
+    lastViewSignature = nextSig;
+
     appEl.innerHTML = `
       <div class="min-h-screen bg-[#F6F8FA] font-sans text-slate-800">
-        <!-- TOP NAVBAR -->
-        <header class="sticky top-0 z-30 flex items-center justify-between border-b border-slate-200/80 bg-white/90 px-4 py-3 backdrop-blur-md sm:px-6 no-print">
+        <!-- TOP NAVBAR (Tanpa tombol switcher Bendahara/Anggota) -->
+        <header class="sticky top-0 z-30 flex items-center justify-between border-b border-slate-200/80 bg-white/95 px-4 py-3 backdrop-blur-md sm:px-6 no-print">
           <div class="flex items-center gap-3">
             ${
               state.viewMode === 'admin'
@@ -129,28 +275,20 @@
             </div>
           </div>
 
-          <div class="flex items-center gap-2">
-            ${
-              state.loggedInRole === 'admin'
-                ? `<div class="flex items-center gap-1 rounded-full bg-slate-100 p-1 ring-1 ring-slate-200/70">
-                    <button type="button" data-action="set-view-mode" data-mode="admin" class="flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all sm:text-sm ${
-                      state.viewMode === 'admin' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-800'
-                    }">
-                      <i data-lucide="shield-check" class="h-4 w-4 text-emerald-600"></i>
-                      <span class="hidden sm:inline">Bendahara</span>
-                    </button>
-                    <button type="button" data-action="set-view-mode" data-mode="member" class="flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all sm:text-sm ${
-                      state.viewMode === 'member' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-800'
-                    }">
-                      <i data-lucide="user-check" class="h-4 w-4 text-teal-600"></i>
-                      <span class="hidden sm:inline">Portal Anggota</span>
-                    </button>
-                  </div>`
-                : `<span class="inline-flex items-center gap-1.5 rounded-full bg-teal-50 px-3.5 py-1.5 text-xs font-semibold text-teal-700 ring-1 ring-teal-200/80">
-                    <i data-lucide="user-check" class="h-4 w-4"></i>
-                    Portal Anggota
-                  </span>`
-            }
+          <div class="flex items-center gap-2.5">
+            <button type="button" data-action="sync-data" title="Sinkronkan ulang dari Google Sheets" class="inline-flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-slate-600 ring-1 ring-slate-200/80 transition-colors hover:bg-slate-200 hover:text-slate-900">
+              <i data-lucide="refresh-cw" class="h-4 w-4"></i>
+            </button>
+            <div class="hidden items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-semibold ring-1 sm:inline-flex ${
+              isAdmin
+                ? 'bg-emerald-50 text-emerald-700 ring-emerald-200/80'
+                : 'bg-teal-50 text-teal-700 ring-teal-200/80'
+            }">
+              <i data-lucide="${isAdmin ? 'shield-check' : 'user-check'}" class="h-4 w-4"></i>
+              <span>${escapeHtml(activeUserName)}</span>
+              <span class="opacity-60">•</span>
+              <span>${isAdmin ? 'Bendahara' : 'Anggota'}</span>
+            </div>
             <button type="button" data-action="logout" title="Keluar" class="inline-flex items-center gap-1.5 rounded-full bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-600 ring-1 ring-rose-200/80 transition-colors hover:bg-rose-100">
               <i data-lucide="log-out" class="h-4 w-4"></i>
               <span class="hidden sm:inline">Keluar</span>
@@ -223,7 +361,7 @@
               }
             </aside>
             <main class="flex-1 overflow-x-hidden p-4 sm:p-8">
-              <div class="mx-auto max-w-6xl">
+              <div id="main-content-inner" class="mx-auto max-w-6xl">
                 ${activeViewHtml}
               </div>
             </main>
@@ -234,21 +372,20 @@
       </div>
     `;
 
-    window.Modals.render();
+    renderModalsOnly();
     window.Components.renderToast();
-    if (window.lucide) window.lucide.createIcons();
+    refreshIcons(appEl);
 
     if (state.viewMode === 'admin' && state.adminTab === 'dashboard') {
       renderChart();
     }
   }
 
-  // --- EVENT DELEGATION (Click, Input, Change, Submit) ---
+  // --- EVENT DELEGATION (Anti-flicker: modal/drawer hanya render #modal-root) ---
   function bindEvents() {
-    document.addEventListener('click', e => {
+    document.addEventListener('click', async e => {
       const { state, actions } = window.Store;
 
-      // Backdrop close handler
       const backdrop = e.target.getAttribute && e.target.getAttribute('data-backdrop');
       if (backdrop) {
         if (backdrop === 'close-drawer') state.drawerMemberId = null;
@@ -261,7 +398,7 @@
         if (backdrop === 'close-struk-portal') state.strukPortalOpen = false;
         if (backdrop === 'close-portal-loan') state.portalLoanModal = false;
         if (backdrop === 'close-receipt') state.receiptModal = { open: false, trx: null };
-        window.Store.notify();
+        renderModalsOnly();
         return;
       }
 
@@ -270,50 +407,51 @@
       const action = btn.dataset.action;
 
       switch (action) {
-        case 'set-login-role':
-          state.loginRole = btn.dataset.role;
-          state.loginError = '';
-          window.Store.notify();
+        case 'sync-data':
+          await syncDataFromServer(false);
           break;
         case 'logout':
-          actions.handleLogout();
-          break;
-        case 'set-view-mode':
-          state.viewMode = btn.dataset.mode;
-          window.Store.notify();
+          await window.API.logout();
+          clearSessionState();
+          lastViewSignature = '';
+          renderApp();
+          showToast('Anda telah keluar.');
           break;
         case 'nav-admin':
           state.adminTab = btn.dataset.tab;
           state.searchQuery = '';
           state.isMobileSidebarOpen = false;
-          window.Store.notify();
+          renderApp();
           break;
         case 'toggle-mobile-sidebar':
           state.isMobileSidebarOpen = !state.isMobileSidebarOpen;
-          window.Store.notify();
+          renderApp();
           break;
         case 'close-mobile-sidebar':
           state.isMobileSidebarOpen = false;
-          window.Store.notify();
+          renderApp();
           break;
         case 'toggle-collapse-sidebar':
           state.isSidebarCollapsed = !state.isSidebarCollapsed;
-          window.Store.notify();
+          renderApp();
           break;
         case 'select-unit':
           state.selectedUnit = btn.dataset.unit;
-          window.Store.notify();
+          renderMainContentOnly();
           break;
         case 'open-drawer':
           state.drawerMemberId = btn.dataset.memberId;
-          window.Store.notify();
+          renderModalsOnly();
           break;
         case 'close-drawer':
           state.drawerMemberId = null;
-          window.Store.notify();
+          renderModalsOnly();
           break;
         case 'toggle-checklist':
           actions.handleToggleChecklist(btn.dataset.memberId, Number(btn.dataset.monthIdx));
+          // Update drawer & tabel tanpa flicker header/sidebar
+          renderModalsOnly();
+          renderMainContentOnly();
           break;
         case 'open-add-member':
           actions.openAddMember();
@@ -325,23 +463,23 @@
         }
         case 'close-member-modal':
           state.memberModal = { open: false, mode: 'add', data: null };
-          window.Store.notify();
+          renderModalsOnly();
           break;
         case 'set-rekap-tab':
           state.rekapSubTab = btn.dataset.tab;
-          window.Store.notify();
+          renderMainContentOnly();
           break;
         case 'set-loan-filter':
           state.loanFilterMode = btn.dataset.mode;
-          window.Store.notify();
+          renderMainContentOnly();
           break;
         case 'open-loan-modal':
           state.loanModal = true;
-          window.Store.notify();
+          renderModalsOnly();
           break;
         case 'close-loan-modal':
           state.loanModal = false;
-          window.Store.notify();
+          renderModalsOnly();
           break;
         case 'approve-loan':
           actions.handleApprovePortalLoan(btn.dataset.loanId, btn.dataset.metode, 50000);
@@ -356,18 +494,18 @@
             const active = window.Store.helpers.getMemberActiveLoans(m.id);
             const all = state.loans.filter(l => l.memberId === m.id);
             state.expandedLoanId = (active[0] && active[0].id) || (all[0] && all[0].id) || null;
-            window.Store.notify();
+            renderModalsOnly();
           }
           break;
         }
         case 'close-loan-history':
           state.loanHistoryMember = null;
           state.expandedLoanId = null;
-          window.Store.notify();
+          renderModalsOnly();
           break;
         case 'toggle-expand-loan':
           state.expandedLoanId = state.expandedLoanId === btn.dataset.loanId ? null : btn.dataset.loanId;
-          window.Store.notify();
+          renderModalsOnly();
           break;
         case 'open-tagihan-modal': {
           const m = state.members.find(x => x.id === btn.dataset.memberId);
@@ -376,7 +514,7 @@
         }
         case 'close-tagihan-modal':
           state.tagihanModal = { open: false, member: null };
-          window.Store.notify();
+          renderModalsOnly();
           break;
         case 'toggle-select-all-recap':
           actions.toggleSelectAllForRecap();
@@ -398,35 +536,35 @@
         case 'close-rekon-modal':
           state.rekonModal = false;
           state.activeRecapToPost = null;
-          window.Store.notify();
+          renderModalsOnly();
           break;
         case 'open-kas-modal':
           state.kasModal = true;
-          window.Store.notify();
+          renderModalsOnly();
           break;
         case 'close-kas-modal':
           state.kasModal = false;
-          window.Store.notify();
+          renderModalsOnly();
           break;
         case 'set-kas-tipe':
           state.kasForm.tipe = btn.dataset.tipe;
-          window.Store.notify();
+          renderModalsOnly();
           break;
         case 'set-kas-account':
           state.selectedKasAccount = btn.dataset.account;
-          window.Store.notify();
+          renderMainContentOnly();
           break;
         case 'open-receipt': {
           const trx = state.cashBook.find(x => x.id === btn.dataset.trxId);
           if (trx) {
             state.receiptModal = { open: true, trx };
-            window.Store.notify();
+            renderModalsOnly();
           }
           break;
         }
         case 'close-receipt':
           state.receiptModal = { open: false, trx: null };
-          window.Store.notify();
+          renderModalsOnly();
           break;
         case 'print-receipt':
           window.print();
@@ -440,23 +578,23 @@
         }
         case 'set-member-tab':
           state.memberTab = btn.dataset.tab;
-          window.Store.notify();
+          renderApp();
           break;
         case 'open-struk-portal':
           state.strukPortalOpen = true;
-          window.Store.notify();
+          renderModalsOnly();
           break;
         case 'close-struk-portal':
           state.strukPortalOpen = false;
-          window.Store.notify();
+          renderModalsOnly();
           break;
         case 'open-portal-loan':
           state.portalLoanModal = true;
-          window.Store.notify();
+          renderModalsOnly();
           break;
         case 'close-portal-loan':
           state.portalLoanModal = false;
-          window.Store.notify();
+          renderModalsOnly();
           break;
       }
     });
@@ -471,22 +609,19 @@
         actions.toggleSelectLoanForRecap(el.dataset.memberId, el.dataset.loanId);
       } else if (el.id === 'select-year-simpanan' || el.id === 'select-year-recap') {
         state.selectedYear = Number(el.value);
-        window.Store.notify();
+        renderMainContentOnly();
       } else if (el.id === 'select-month-recap') {
         state.selectedMonth = Number(el.value);
-        window.Store.notify();
+        renderMainContentOnly();
       } else if (el.id === 'select-kas-month') {
         state.selectedKasMonth = el.value;
-        window.Store.notify();
+        renderMainContentOnly();
       } else if (el.id === 'select-kas-year') {
         state.selectedKasYear = el.value;
-        window.Store.notify();
+        renderMainContentOnly();
       } else if (el.id === 'select-trx-type') {
         state.selectedTrxType = el.value;
-        window.Store.notify();
-      } else if (el.id === 'select-portal-member') {
-        state.selectedMemberId = el.value;
-        window.Store.notify();
+        renderMainContentOnly();
       } else if (el.id === 'member-status-select') {
         state.memberForm.status = el.value;
         const form = el.closest('form');
@@ -495,8 +630,7 @@
           state.memberForm.unit = form.unit.value;
           state.memberForm.koreksiBulanAwal = form.koreksiBulanAwal.value;
         }
-        window.Modals.render();
-        if (window.lucide) window.lucide.createIcons();
+        renderModalsOnly();
       }
     });
 
@@ -507,7 +641,7 @@
       if (el.id === 'search-input') {
         state.searchQuery = el.value;
         const cursorPos = el.selectionStart;
-        renderApp();
+        renderMainContentOnly();
         const nextInput = document.getElementById('search-input');
         if (nextInput) {
           nextInput.focus();
@@ -562,19 +696,32 @@
       }
     });
 
-    document.addEventListener('submit', e => {
+    document.addEventListener('submit', async e => {
       const { state, actions } = window.Store;
       const form = e.target;
 
       if (form.id === 'form-login') {
-        if (state.loginRole === 'admin') {
-          state.loginUsername = form.username.value;
-          state.loginPassword = form.password.value;
-        } else {
-          state.loginMemberId = form.memberId.value;
-          state.loginPin = form.pin.value;
+        e.preventDefault();
+        const username = form.username.value.trim();
+        const password = form.password.value;
+        state.loginUsername = username;
+        state.loginError = '';
+        state.isAuthLoading = true;
+        renderApp();
+
+        try {
+          const res = await window.API.login(username, password);
+          state.isAuthLoading = false;
+          applySessionUser(res.data.user);
+          lastViewSignature = '';
+          renderApp();
+          await syncDataFromServer(true);
+          showToast(`Selamat datang, ${res.data.user.namaLengkap}!`);
+        } catch (err) {
+          state.isAuthLoading = false;
+          state.loginError = err.message || 'Gagal login. Periksa username & password.';
+          renderApp();
         }
-        actions.handleLoginSubmit(e);
       } else if (form.id === 'form-member') {
         state.memberForm = {
           nama: form.nama.value,
@@ -638,11 +785,13 @@
     }
   }
 
-  // Inisialisasi
   document.addEventListener('DOMContentLoaded', () => {
-    window.Store.subscribe(renderApp);
+    window.Store.subscribe(() => {
+      renderApp();
+    });
     bindEvents();
     renderApp();
+    restoreSessionOnLoad();
     registerServiceWorker();
   });
 })();

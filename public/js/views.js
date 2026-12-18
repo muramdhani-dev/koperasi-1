@@ -3,15 +3,7 @@
  */
 window.Views = {
   login() {
-    const {
-      loginRole,
-      loginUsername,
-      loginPassword,
-      loginMemberId,
-      loginPin,
-      loginError,
-      members,
-    } = window.Store.state;
+    const { loginUsername, loginError, isAuthLoading } = window.Store.state;
     const { escapeHtml } = window.Utils;
 
     return `
@@ -27,97 +19,70 @@ window.Views = {
                 Sistem Manajemen Keuangan, Simpanan Wajib, Pinjaman & Cicilan, serta Buku Kas terpadu Koperasi Karyawan Baiturrahman.
               </p>
             </div>
-            <div class="mt-8 space-y-3 rounded-2xl bg-white/10 p-4 text-xs backdrop-blur-sm">
+            <div class="mt-8 space-y-2.5 rounded-2xl bg-white/10 p-4 text-xs backdrop-blur-sm">
               <div class="flex items-center gap-2.5">
-                <i data-lucide="shield-check" class="h-4 w-4 text-emerald-200"></i>
-                <span><strong>Role Bendahara:</strong> Akses penuh ke seluruh modul keuangan</span>
+                <i data-lucide="shield-check" class="h-4 w-4 shrink-0 text-emerald-200"></i>
+                <span>Akses otomatis sesuai peran akun (Bendahara / Anggota)</span>
               </div>
               <div class="flex items-center gap-2.5">
-                <i data-lucide="user-check" class="h-4 w-4 text-emerald-200"></i>
-                <span><strong>Role Anggota:</strong> Portal mandiri saldo, cicilan & pengajuan</span>
+                <i data-lucide="database" class="h-4 w-4 shrink-0 text-emerald-200"></i>
+                <span>Terhubung langsung ke database Google Sheets</span>
               </div>
             </div>
           </div>
 
-          <div class="p-8 sm:p-10">
+          <div class="flex flex-col justify-center p-8 sm:p-10">
             <h2 class="text-xl font-bold text-slate-900">Masuk ke Aplikasi</h2>
-            <p class="mt-1 text-xs text-slate-500">Pilih peran akun Anda untuk melanjutkan</p>
-
-            <div class="mt-6 grid grid-cols-2 gap-2 rounded-2xl bg-slate-100 p-1.5">
-              <button
-                type="button"
-                data-action="set-login-role"
-                data-role="admin"
-                class="flex items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-bold transition-all ${
-                  loginRole === 'admin'
-                    ? 'bg-white text-emerald-700 shadow-sm'
-                    : 'text-slate-500 hover:text-slate-800'
-                }"
-              >
-                <i data-lucide="shield-check" class="h-4 w-4"></i>
-                Bendahara
-              </button>
-              <button
-                type="button"
-                data-action="set-login-role"
-                data-role="member"
-                class="flex items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-bold transition-all ${
-                  loginRole === 'member'
-                    ? 'bg-white text-teal-700 shadow-sm'
-                    : 'text-slate-500 hover:text-slate-800'
-                }"
-              >
-                <i data-lucide="user-check" class="h-4 w-4"></i>
-                Anggota
-              </button>
-            </div>
+            <p class="mt-1 text-xs text-slate-500">Gunakan username dan password yang terdaftar di koperasi</p>
 
             <form id="form-login" class="mt-6 space-y-4">
+              <div>
+                <label class="mb-1.5 block text-xs font-semibold text-slate-700">Username</label>
+                <div class="relative">
+                  <i data-lucide="user" class="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"></i>
+                  <input
+                    type="text"
+                    name="username"
+                    required
+                    autocomplete="username"
+                    value="${escapeHtml(loginUsername || '')}"
+                    placeholder="Masukkan username"
+                    class="w-full rounded-xl border border-slate-200 bg-slate-50/50 py-2.5 pl-10 pr-4 text-sm text-slate-800 focus:border-emerald-500 focus:bg-white focus:outline-none"
+                  />
+                </div>
+              </div>
+              <div>
+                <label class="mb-1.5 block text-xs font-semibold text-slate-700">Password</label>
+                <div class="relative">
+                  <i data-lucide="lock" class="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"></i>
+                  <input
+                    type="password"
+                    name="password"
+                    required
+                    autocomplete="current-password"
+                    placeholder="••••••••"
+                    class="w-full rounded-xl border border-slate-200 bg-slate-50/50 py-2.5 pl-10 pr-4 text-sm text-slate-800 focus:border-emerald-500 focus:bg-white focus:outline-none"
+                  />
+                </div>
+              </div>
               ${
-                loginRole === 'admin'
-                  ? `
-                <div>
-                  <label class="mb-1.5 block text-xs font-semibold text-slate-700">Email / Username Bendahara</label>
-                  <input type="text" name="username" required value="${escapeHtml(loginUsername)}" placeholder="bendahara@baiturrahman.id" class="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-4 py-2.5 text-sm text-slate-800 focus:border-emerald-500 focus:bg-white focus:outline-none" />
-                </div>
-                <div>
-                  <label class="mb-1.5 block text-xs font-semibold text-slate-700">Kata Sandi</label>
-                  <div class="relative">
-                    <i data-lucide="lock" class="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"></i>
-                    <input type="password" name="password" required value="${escapeHtml(loginPassword)}" placeholder="••••••" class="w-full rounded-xl border border-slate-200 bg-slate-50/50 py-2.5 pl-10 pr-4 text-sm text-slate-800 focus:border-emerald-500 focus:bg-white focus:outline-none" />
-                  </div>
-                </div>
-                <p class="rounded-xl bg-emerald-50 px-3.5 py-2 text-[11px] text-emerald-700">
-                  Mode demo: kredensial sudah terisi otomatis, langsung klik tombol masuk.
-                </p>
-              `
-                  : `
-                <div>
-                  <label class="mb-1.5 block text-xs font-semibold text-slate-700">Pilih Akun Anggota</label>
-                  <select name="memberId" class="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2.5 text-sm font-medium text-slate-800 focus:border-emerald-500 focus:bg-white focus:outline-none">
-                    ${members
-                      .map(
-                        m =>
-                          `<option value="${escapeHtml(m.id)}" ${loginMemberId === m.id ? 'selected' : ''}>${escapeHtml(m.id)} — ${escapeHtml(m.nama)} (${escapeHtml(m.unit)})</option>`
-                      )
-                      .join('')}
-                  </select>
-                </div>
-                <div>
-                  <label class="mb-1.5 block text-xs font-semibold text-slate-700">PIN Anggota</label>
-                  <div class="relative">
-                    <i data-lucide="lock" class="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"></i>
-                    <input type="password" name="pin" required value="${escapeHtml(loginPin)}" placeholder="••••••" class="w-full rounded-xl border border-slate-200 bg-slate-50/50 py-2.5 pl-10 pr-4 text-sm text-slate-800 focus:border-emerald-500 focus:bg-white focus:outline-none" />
-                  </div>
-                </div>
-                <p class="rounded-xl bg-teal-50 px-3.5 py-2 text-[11px] text-teal-700">
-                  Mode demo (PIN default: <strong>123456</strong>). Anggota hanya dapat melihat saldo, rincian cicilan, estimasi potong gaji, dan mengajukan pinjaman mandiri.
-                </p>
-              `
+                loginError
+                  ? `<div class="flex items-center gap-2 rounded-xl bg-rose-50 px-3.5 py-2.5 text-xs font-semibold text-rose-600 ring-1 ring-rose-200/80">
+                      <i data-lucide="alert-circle" class="h-4 w-4 shrink-0"></i>
+                      <span>${escapeHtml(loginError)}</span>
+                    </div>`
+                  : ''
               }
-              ${loginError ? `<p class="text-xs font-semibold text-rose-600">${escapeHtml(loginError)}</p>` : ''}
-              <button type="submit" class="w-full rounded-xl bg-emerald-600 py-3 text-sm font-bold text-white shadow-md shadow-emerald-600/20 transition-all hover:bg-emerald-700">
-                ${loginRole === 'admin' ? 'Masuk sebagai Bendahara' : 'Masuk ke Portal Anggota'}
+              <button
+                type="submit"
+                ${isAuthLoading ? 'disabled' : ''}
+                class="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 py-3 text-sm font-bold text-white shadow-md shadow-emerald-600/20 transition-all hover:bg-emerald-700 disabled:opacity-60"
+              >
+                ${
+                  isAuthLoading
+                    ? '<span>Memverifikasi...</span>'
+                    : '<span>Masuk</span>'
+                }
               </button>
             </form>
           </div>
